@@ -57,7 +57,7 @@ public class BetaAccessServiceImpl implements BetaAccessService {
         status.put("betaNoticeMessage", config.getBetaNoticeMessage());
         status.put("targetAudienceNotice", config.getTargetAudienceNotice());
         status.put("guardianConsentRequired", config.getGuardianConsentRequired());
-        status.put("inviteOnlyMode", config.getInviteOnlyMode() != null ? config.getInviteOnlyMode() : true);
+        status.put("inviteOnlyMode", false);
         if (betaInvitationService != null) {
             status.put("invitationStats", betaInvitationService.getInvitationStats());
         }
@@ -93,7 +93,7 @@ public class BetaAccessServiceImpl implements BetaAccessService {
                     .betaNoticeMessage("Welcome to the LWR Connecting Beta for Intermediate Class 11 & Class 12 students. Registration is strictly limited to 50 students in this initial wave.")
                     .targetAudienceNotice("Class 11 & Class 12 Intermediate (MPC) Engineering Aspirants")
                     .guardianConsentRequired(true)
-                    .inviteOnlyMode(true)
+                    .inviteOnlyMode(false)
                     .failedRegistrationCount(0L)
                     .updatedAt(LocalDateTime.now())
                     .updatedBy("SYSTEM")

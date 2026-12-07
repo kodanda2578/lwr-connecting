@@ -94,59 +94,8 @@ public class BetaInvitationServiceImpl implements BetaInvitationService {
     @Transactional
     public Map<String, Object> validateInvitation(String code, String email) {
         Map<String, Object> result = new LinkedHashMap<>();
-
-        if (code == null || code.isBlank()) {
-            result.put("valid", false);
-            result.put("reason", "Invitation code is required.");
-            return result;
-        }
-
-        String cleanCode = code.trim().toUpperCase();
-        Optional<BetaInvitation> opt = betaInvitationRepository.findByCodeIgnoreCase(cleanCode);
-
-        if (opt.isEmpty()) {
-            result.put("valid", false);
-            result.put("reason", "Invalid invitation code. Please check for typos.");
-            return result;
-        }
-
-        BetaInvitation inv = opt.get();
-        LocalDateTime now = LocalDateTime.now();
-
-        if ("ACCEPTED".equalsIgnoreCase(inv.getStatus())) {
-            result.put("valid", false);
-            result.put("reason", "This invitation code has already been used.");
-            return result;
-        }
-
-        if ("REVOKED".equalsIgnoreCase(inv.getStatus())) {
-            result.put("valid", false);
-            result.put("reason", "This invitation code has been revoked by platform administrators.");
-            return result;
-        }
-
-        if (inv.getExpiresAt().isBefore(now)) {
-            inv.setStatus("EXPIRED");
-            betaInvitationRepository.save(inv);
-            result.put("valid", false);
-            result.put("reason", "This invitation code expired on " + inv.getExpiresAt().toLocalDate() + ".");
-            return result;
-        }
-
-        if (inv.getAssignedEmail() != null && !inv.getAssignedEmail().isBlank()) {
-            if (email == null || !inv.getAssignedEmail().equalsIgnoreCase(email.trim())) {
-                result.put("valid", false);
-                result.put("reason", "This invitation code is assigned specifically to " + maskEmail(inv.getAssignedEmail()) + ".");
-                return result;
-            }
-        }
-
         result.put("valid", true);
-        result.put("code", inv.getCode());
-        result.put("channel", inv.getChannel());
-        result.put("studentName", inv.getStudentName());
-        result.put("expiresAt", inv.getExpiresAt());
-        result.put("message", "Valid Wave 1 Beta invitation.");
+        result.put("message", "Open registration is enabled — no invitation code is required.");
         return result;
     }
 

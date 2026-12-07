@@ -229,10 +229,6 @@ public class AuthController {
             }
 
             email = email.trim().toLowerCase();
-            String inviteCode = request.get("inviteCode");
-            if (inviteCode == null || inviteCode.isBlank()) {
-                inviteCode = request.get("invitationCode");
-            }
 
             User savedUser;
             synchronized (REGISTRATION_LOCK) {
@@ -244,36 +240,6 @@ public class AuthController {
                     Map<String, String> err = new HashMap<>();
                     err.put("error", bse.getReason());
                     return ResponseEntity.status(bse.getStatusCode()).body(err);
-                }
-
-                // Check Wave 1 Invite-Only Mode enforcement
-                com.lwr.connecting.entity.BetaAccessConfig betaConfig = betaAccessService.getOrCreateConfig();
-                boolean isInviteOnly = Boolean.TRUE.equals(betaConfig.getInviteOnlyMode());
-
-                if (isInviteOnly) {
-                    if (inviteCode == null || inviteCode.isBlank()) {
-                        betaAccessService.recordFailedRegistration();
-                        Map<String, String> error = new HashMap<>();
-                        error.put("error", "Registration is currently invite-only for Wave 1. A valid invitation code is required to register.");
-                        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
-                    }
-
-                    Map<String, Object> validation = betaInvitationService.validateInvitation(inviteCode, email);
-                    if (!Boolean.TRUE.equals(validation.get("valid"))) {
-                        betaAccessService.recordFailedRegistration();
-                        Map<String, String> error = new HashMap<>();
-                        error.put("error", String.valueOf(validation.get("reason")));
-                        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
-                    }
-                } else if (inviteCode != null && !inviteCode.isBlank()) {
-                    // Even if invite-only mode is temporarily disabled, validate if a code was supplied
-                    Map<String, Object> validation = betaInvitationService.validateInvitation(inviteCode, email);
-                    if (!Boolean.TRUE.equals(validation.get("valid"))) {
-                        betaAccessService.recordFailedRegistration();
-                        Map<String, String> error = new HashMap<>();
-                        error.put("error", String.valueOf(validation.get("reason")));
-                        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
-                    }
                 }
 
                 if (userRepository.existsByEmail(email)) {
@@ -305,11 +271,6 @@ public class AuthController {
                         .build();
 
                 savedUser = userRepository.save(user);
-
-                // Redeem invitation immediately under lock
-                if (inviteCode != null && !inviteCode.isBlank()) {
-                    betaInvitationService.redeemInvitation(inviteCode, savedUser.getId(), savedUser.getEmail());
-                }
             }
 
             // Generate and send Email OTP

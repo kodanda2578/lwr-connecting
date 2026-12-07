@@ -20,8 +20,7 @@ import {
   FileText,
   ShieldCheck,
   AlertTriangle,
-  Info,
-  Key
+  Info
 } from 'lucide-react';
 
 export const RegisterPage = () => {
@@ -62,53 +61,24 @@ export const RegisterPage = () => {
     guardianName: '',
     guardianEmail: '',
     guardianPhone: '',
-    guardianConsentGiven: false,
-    inviteCode: ''
+    guardianConsentGiven: false
   });
 
   const [userId, setUserId] = useState(null);
   const [betaStatus, setBetaStatus] = useState(null);
-  const [inviteValidation, setInviteValidation] = useState(null);
-  const [checkingInvite, setCheckingInvite] = useState(false);
 
   // Email OTP States
   const [emailOtp, setEmailOtp] = useState('');
   const [cooldown, setCooldown] = useState(0);
 
-  // Fetch Beta Access Status and check invite in URL
+  // Fetch Beta Access Status
   useEffect(() => {
     apiService.getBetaStatus()
       .then((status) => {
         if (status) setBetaStatus(status);
       })
       .catch(() => {});
-
-    try {
-      const searchParams = new URLSearchParams(window.location.search);
-      const urlInvite = searchParams.get('invite') || searchParams.get('code');
-      if (urlInvite) {
-        const clean = urlInvite.trim().toUpperCase();
-        setFormData(prev => ({ ...prev, inviteCode: clean }));
-        validateInviteCodeLive(clean);
-      }
-    } catch (e) {}
   }, []);
-
-  const validateInviteCodeLive = async (code) => {
-    if (!code || code.trim().length < 4) {
-      setInviteValidation(null);
-      return;
-    }
-    try {
-      setCheckingInvite(true);
-      const res = await apiService.validateInviteCode(code.trim().toUpperCase(), formData.email);
-      setInviteValidation(res);
-    } catch (e) {
-      setInviteValidation({ valid: false, reason: 'Error checking code' });
-    } finally {
-      setCheckingInvite(false);
-    }
-  };
 
   // Resume Onboarding if redirected from Login or ProtectedRoute
   useEffect(() => {
@@ -161,11 +131,6 @@ export const RegisterPage = () => {
       return;
     }
 
-    if (betaStatus?.inviteOnlyMode && (!formData.inviteCode || formData.inviteCode.trim().length === 0)) {
-      setError('LWR Connecting Wave 1 is strictly invite-only. Please enter your 10-character invitation code (e.g. LWR-W1-XXXXXX).');
-      return;
-    }
-
     setLoading(true);
 
     try {
@@ -176,8 +141,7 @@ export const RegisterPage = () => {
           fullName: formData.fullName,
           email: formData.email,
           mobileNumber: formData.mobileNumber || '',
-          password: formData.password,
-          inviteCode: formData.inviteCode ? formData.inviteCode.trim().toUpperCase() : ''
+          password: formData.password
         })
       });
 
@@ -488,63 +452,6 @@ export const RegisterPage = () => {
         {step === 1 && (
           <div className="glass-panel" style={{ padding: '2.5rem' }}>
             <form onSubmit={handleStep1Submit}>
-              {/* Beta Wave 1 Invitation Code Input */}
-              <div className="form-group" style={{
-                background: 'rgba(139, 92, 246, 0.08)',
-                border: '1px solid rgba(139, 92, 246, 0.25)',
-                borderRadius: '12px',
-                padding: '1rem',
-                marginBottom: '1.25rem'
-              }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.4rem', flexWrap: 'wrap', gap: '0.4rem' }}>
-                  <label style={{ margin: 0, fontWeight: 700, color: '#c4b5fd', fontSize: '0.85rem' }}>
-                    <Key size={14} style={{ display: 'inline', marginRight: '6px' }} />
-                    Wave 1 Beta Invitation Code {betaStatus?.inviteOnlyMode && '*'}
-                  </label>
-                  {betaStatus?.inviteOnlyMode && (
-                    <span className="badge badge-purple" style={{ fontSize: '0.7rem' }}>
-                      INVITE-ONLY (CAPACITY: 50)
-                    </span>
-                  )}
-                </div>
-                <input 
-                  type="text"
-                  name="inviteCode"
-                  className="form-control"
-                  placeholder="e.g. LWR-W1-7K9P2X"
-                  value={formData.inviteCode}
-                  onChange={(e) => {
-                    const val = e.target.value.toUpperCase();
-                    setFormData(prev => ({ ...prev, inviteCode: val }));
-                    validateInviteCodeLive(val);
-                  }}
-                  required={Boolean(betaStatus?.inviteOnlyMode)}
-                  style={{ textTransform: 'uppercase', letterSpacing: '1px', fontWeight: 700 }}
-                />
-                {checkingInvite && (
-                  <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.35rem' }}>
-                    Checking invitation code...
-                  </div>
-                )}
-                {inviteValidation && !checkingInvite && (
-                  <div style={{
-                    fontSize: '0.75rem',
-                    fontWeight: 600,
-                    marginTop: '0.35rem',
-                    color: inviteValidation.valid ? '#34d399' : '#f87171',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '0.35rem'
-                  }}>
-                    {inviteValidation.valid ? <CheckCircle2 size={13} /> : <AlertTriangle size={13} />}
-                    {inviteValidation.valid ? 'Verified Wave 1 Invitation Code' : inviteValidation.reason}
-                  </div>
-                )}
-                <div style={{ fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.35rem' }}>
-                  LWR Connecting Wave 1 is limited to 50 Intermediate students. Request an invite via your college representative or mentor network.
-                </div>
-              </div>
-
               <div className="form-group">
                 <label><User size={14} style={{ display: 'inline', marginRight: '4px' }} /> Full Name *</label>
                 <input 
