@@ -111,21 +111,57 @@ public class EmailServiceImpl implements EmailService {
         return emailEventRepository.existsByIdempotencyKeyAndStatus(idempotencyKey, "SENT");
     }
 
+    private static final int MAX_EMAIL_EVENT_VARCHAR_LENGTH = 255;
+    private static final int MAX_FAILURE_REASON_LENGTH = 255;
+
+    private String truncateForColumn(String value, int maxLength) {
+        if (value == null) {
+            return null;
+        }
+        String normalized = value.replaceAll("\\s+", " ").trim();
+        if (normalized.length() <= maxLength) {
+            return normalized;
+        }
+        if (maxLength <= 3) {
+            return normalized.substring(0, maxLength);
+        }
+        return normalized.substring(0, maxLength - 3) + "...";
+    }
+
     private void logEmailEvent(String recipient, String eventType, String status, String providerMsgId, String failure, String idempotencyKey) {
         try {
+            String safeRecipient = truncateForColumn(
+                    (recipient != null && !recipient.isBlank()) ? recipient : "unknown",
+                    MAX_EMAIL_EVENT_VARCHAR_LENGTH
+            );
+            String safeEventType = truncateForColumn(
+                    (eventType != null && !eventType.isBlank()) ? eventType : "UNKNOWN",
+                    MAX_EMAIL_EVENT_VARCHAR_LENGTH
+            );
+            String safeStatus = truncateForColumn(
+                    (status != null && !status.isBlank()) ? status : "FAILED",
+                    MAX_EMAIL_EVENT_VARCHAR_LENGTH
+            );
+            String safeProviderMsgId = truncateForColumn(providerMsgId, MAX_EMAIL_EVENT_VARCHAR_LENGTH);
+            String safeFailureReason = truncateForColumn(failure, MAX_FAILURE_REASON_LENGTH);
+            String safeIdempotencyKey = truncateForColumn(
+                    (idempotencyKey != null && !idempotencyKey.isBlank()) ? idempotencyKey : UUID.randomUUID().toString(),
+                    MAX_EMAIL_EVENT_VARCHAR_LENGTH
+            );
+
             EmailEvent event = EmailEvent.builder()
-                    .recipient(recipient)
-                    .eventType(eventType)
-                    .status(status)
-                    .providerMessageId(providerMsgId)
-                    .failureReason(failure)
-                    .idempotencyKey(idempotencyKey != null ? idempotencyKey : UUID.randomUUID().toString())
+                    .recipient(safeRecipient)
+                    .eventType(safeEventType)
+                    .status(safeStatus)
+                    .providerMessageId(safeProviderMsgId)
+                    .failureReason(safeFailureReason)
+                    .idempotencyKey(safeIdempotencyKey)
                     .createdAt(LocalDateTime.now())
-                    .sentAt("SENT".equals(status) ? LocalDateTime.now() : null)
+                    .sentAt("SENT".equals(safeStatus) ? LocalDateTime.now() : null)
                     .build();
             emailEventRepository.save(event);
         } catch (Exception e) {
-            logger.warn("Could not log email event to DB", e);
+            logger.warn("Could not log email event to DB: {}", e.getMessage());
         }
     }
 
